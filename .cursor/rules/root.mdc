@@ -1,0 +1,8 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+You are coding an electron app in `phishstake-desktop/`
+
+Run `make dev` to run it in dev mode.

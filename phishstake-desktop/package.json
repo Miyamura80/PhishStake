@@ -1,23 +1,37 @@
 {
   "name": "phishstake-desktop",
-  "productName": "phishstake-desktop",
+  "productName": "PhishStake",
   "version": "1.0.0",
-  "description": "My Electron application description",
-  "main": "src/index.js",
+  "description": "Phishing Antivirus Software with Crowdsourced Phishing Zero-Day Threat Intelligence",
+  "main": "dist/index.js",
   "scripts": {
-    "start": "electron-forge start",
-    "package": "electron-forge package",
-    "make": "electron-forge make",
-    "publish": "electron-forge publish",
-    "lint": "echo \"No linting configured\""
+    "build": "tsc && npm run copy-assets",
+    "copy-assets": "cp src/*.html src/*.css dist/ 2>/dev/null || true && mkdir -p dist/utils",
+    "start": "npm run build && electron-forge start",
+    "dev": "tsc && npm run copy-assets && electron-forge start",
+    "package": "npm run build && electron-forge package",
+    "make": "npm run build && electron-forge make",
+    "publish": "npm run build && electron-forge publish",
+    "lint": "eslint src/**/*.ts",
+    "clean": "rm -rf dist"
   },
-  "keywords": [],
+  "keywords": [
+    "PhishStake",
+    "Phishing",
+    "Antivirus",
+    "Security",
+    "Phishing Antivirus",
+    "Phishing Security",
+    "Phishing Protection"
+  ],
   "author": {
     "name": "Miyamura80",
     "email": "eitomiyamura@gmail.com"
   },
   "license": "MIT",
   "dependencies": {
+    "@google/genai": "^1.8.0",
+    "dotenv": "^17.0.1",
     "electron-squirrel-startup": "^1.0.1"
   },
   "devDependencies": {
@@ -29,6 +43,11 @@
     "@electron-forge/plugin-auto-unpack-natives": "^7.8.1",
     "@electron-forge/plugin-fuses": "^7.8.1",
     "@electron/fuses": "^1.8.0",
-    "electron": "37.2.0"
+    "electron": "37.2.0",
+    "typescript": "^5.3.3",
+    "@types/node": "^20.10.5",
+    "@typescript-eslint/eslint-plugin": "^6.14.0",
+    "@typescript-eslint/parser": "^6.14.0",
+    "eslint": "^8.55.0"
   }
 }

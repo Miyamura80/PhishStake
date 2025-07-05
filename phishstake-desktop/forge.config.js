@@ -4,6 +4,15 @@ const { FuseV1Options, FuseVersion } = require('@electron/fuses');
 module.exports = {
   packagerConfig: {
     asar: true,
+    ignore: [
+      /^\/src/,
+      /^\/tsconfig\.json$/,
+      /^\/\.gitignore$/,
+      /^\/README\.md$/,
+      /^\/\.vscode/,
+      /^\/\.cursor/,
+      /^\/node_modules\/(?!.*\.(js|json|node)$)/
+    ]
   },
   rebuildConfig: {},
   makers: [
@@ -41,4 +50,10 @@ module.exports = {
       [FuseV1Options.OnlyLoadAppFromAsar]: true,
     }),
   ],
+  hooks: {
+    generateAssets: async () => {
+      // TypeScript compilation will be handled by the build script
+      console.log('TypeScript compilation handled by build script');
+    }
+  }
 };

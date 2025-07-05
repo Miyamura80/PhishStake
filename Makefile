@@ -82,6 +82,15 @@ all: update_python_dep setup_githooks
 
 
 ########################################################
+# Development
+########################################################
+
+dev:
+	@echo "$(GREEN)🚀Starting development server...$(RESET)"
+	@cd phishstake-desktop && npm run build && npm start
+	@echo "$(GREEN)✅Development server started.$(RESET)"
+
+########################################################
 # Run Tests
 ########################################################
 
