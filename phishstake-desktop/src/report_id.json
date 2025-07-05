@@ -1,0 +1,135 @@
+{
+  "patterns": [
+    {
+      "id": "URL_TYPOSQUATTING",
+      "threatType": "Domain Spoofing",
+      "description": "Suspicious domains that closely mimic legitimate services",
+      "examples": [
+        "paypal.security-update.com",
+        "amazon.verification-required.net",
+        "microsoft-support.co",
+        "google.signin-security.com",
+        "apple.id-verification.org",
+        "facebook.security-check.net",
+        "twitter.account-suspended.com",
+        "instagram.verify-account.net",
+        "netflix.payment-failed.org",
+        "spotify.premium-expired.com"
+      ],
+      "keywords": ["verification", "security", "update", "suspended", "expired", "payment", "confirm", "urgent"]
+    },
+    {
+      "id": "FAKE_LOGIN_FORMS",
+      "threatType": "Credential Harvesting",
+      "description": "Login forms impersonating legitimate services",
+      "indicators": [
+        "Mismatched domain and service branding",
+        "Poor quality logos or graphics",
+        "Suspicious URL paths like /login.php on non-service domains",
+        "Missing HTTPS or suspicious certificates",
+        "Urgent language forcing immediate action"
+      ],
+      "common_targets": ["PayPal", "Amazon", "Microsoft", "Google", "Apple", "Banking sites", "Social media"]
+    },
+    {
+      "id": "FAKE_SECURITY_ALERTS",
+      "threatType": "Social Engineering",
+      "description": "Fake system warnings and security alerts",
+      "patterns": [
+        "Your computer is infected with malware",
+        "Windows Defender Alert",
+        "Your account has been compromised",
+        "Suspicious activity detected",
+        "Immediate action required",
+        "Call this number immediately",
+        "Download security software now"
+      ],
+      "visual_indicators": ["Pop-up windows", "Red warning colors", "Fake system logos", "Phone numbers for 'support'"]
+    },
+    {
+      "id": "EMAIL_PHISHING",
+      "threatType": "Email Phishing",
+      "description": "Phishing attempts via email",
+      "common_subjects": [
+        "Account Verification Required",
+        "Payment Failed",
+        "Security Alert",
+        "Confirm Your Identity",
+        "Suspicious Activity",
+        "Account Suspended",
+        "Immediate Action Required"
+      ],
+      "sender_spoofing": ["service@paypal.com.suspicious-domain.net", "noreply@amazon.verification.co"]
+    },
+    {
+      "id": "DOWNLOAD_PROMPTS",
+      "threatType": "Malware Distribution",
+      "description": "Suspicious download prompts and software installations",
+      "patterns": [
+        "Flash Player needs updating",
+        "Download required plugin",
+        "Install security update",
+        "Free software download",
+        "Codec required for video",
+        "Java update available"
+      ],
+      "file_types": [".exe", ".dmg", ".zip", ".rar", ".scr", ".bat", ".jar"]
+    },
+    {
+      "id": "SOCIAL_ENGINEERING",
+      "threatType": "Social Engineering",
+      "description": "Social engineering tactics to manipulate users",
+      "tactics": [
+        "Urgency and time pressure",
+        "Fear-based messaging",
+        "Authority impersonation",
+        "Fake prize or reward offers",
+        "Too-good-to-be-true deals",
+        "Requests for personal information",
+        "Fake customer service"
+      ]
+    },
+    {
+      "id": "VISUAL_INCONSISTENCIES",
+      "threatType": "Interface Spoofing",
+      "description": "Visual indicators of fake or spoofed interfaces",
+      "indicators": [
+        "Low-quality or pixelated logos",
+        "Mismatched fonts and styling",
+        "Poor grammar and spelling",
+        "Inconsistent branding",
+        "Generic error messages",
+        "Unusual color schemes",
+        "Missing or broken images"
+      ]
+    },
+    {
+      "id": "CRYPTOCURRENCY_SCAMS",
+      "threatType": "Financial Fraud",
+      "description": "Cryptocurrency and investment scams",
+      "patterns": [
+        "Guaranteed returns",
+        "Celebrity endorsements",
+        "Limited time offers",
+        "Fake trading platforms",
+        "Pump and dump schemes",
+        "Fake wallet applications",
+        "Investment multipliers"
+      ]
+    }
+  ],
+  "confidence_scoring": {
+    "high_risk": {
+      "score_range": "80-100",
+      "criteria": ["Multiple threat indicators", "Direct impersonation of known services", "Clear malicious intent"]
+    },
+    "medium_risk": {
+      "score_range": "50-79", 
+      "criteria": ["Some suspicious elements", "Potentially legitimate but questionable", "Requires user verification"]
+    },
+    "low_risk": {
+      "score_range": "0-49",
+      "criteria": ["Minimal threat indicators", "Likely legitimate", "Standard security practices"]
+    }
+  }
+} 

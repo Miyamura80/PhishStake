@@ -6,7 +6,7 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc && npm run copy-assets",
-    "copy-assets": "cp src/*.html src/*.css dist/ 2>/dev/null || true && mkdir -p dist/utils",
+    "copy-assets": "cp src/*.html src/*.css dist/ 2>/dev/null || true && mkdir -p dist/utils dist/prompts && cp config.yaml dist/ 2>/dev/null || true && cp -r prompts/* dist/prompts/ 2>/dev/null || true && cp src/report_id.json dist/ 2>/dev/null || true",
     "start": "npm run build && electron-forge start",
     "dev": "tsc && npm run copy-assets && electron-forge start",
     "package": "npm run build && electron-forge package",
@@ -32,7 +32,8 @@
   "dependencies": {
     "@google/genai": "^1.8.0",
     "dotenv": "^17.0.1",
-    "electron-squirrel-startup": "^1.0.1"
+    "electron-squirrel-startup": "^1.0.1",
+    "js-yaml": "^4.1.0"
   },
   "devDependencies": {
     "@electron-forge/cli": "^7.8.1",
@@ -46,6 +47,7 @@
     "electron": "37.2.0",
     "typescript": "^5.3.3",
     "@types/node": "^20.10.5",
+    "@types/js-yaml": "^4.0.9",
     "@typescript-eslint/eslint-plugin": "^6.14.0",
     "@typescript-eslint/parser": "^6.14.0",
     "eslint": "^8.55.0"

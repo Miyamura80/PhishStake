@@ -1,10 +1,38 @@
 import { app, BrowserWindow, ipcMain, desktopCapturer, IpcMainInvokeEvent } from 'electron';
 import * as path from 'path';
+import * as fs from 'fs';
+const yaml = require('js-yaml');
+import { analyzeImage, analyzeImageStructured, AnalysisResult } from './utils/gemini';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require('electron-squirrel-startup')) {
   app.quit();
 }
+
+interface Config {
+  screenshot: {
+    interval: number;
+    enabled: boolean;
+  };
+  gemini: {
+    model: string;
+    analysis_prompt_file: string;
+  };
+  ui: {
+    show_analysis: boolean;
+    auto_scroll: boolean;
+  };
+}
+
+interface LoadedConfig extends Omit<Config, 'gemini'> {
+  gemini: {
+    model: string;
+    analysis_prompt_file: string;
+    analysis_prompt: string; // loaded content
+  };
+}
+
+let config: LoadedConfig;
 
 interface AIData {
   image: string;
@@ -13,6 +41,12 @@ interface AIData {
 interface AIResponse {
   success: boolean;
   response: string;
+  structured?: AnalysisResult[];
+}
+
+interface AnalysisData {
+  image: string;
+  timestamp: number;
 }
 
 function createWindow(): void {
@@ -33,10 +67,46 @@ function createWindow(): void {
     mainWindow.webContents.openDevTools();
 }
 
+function loadConfig(): void {
+    try {
+        const configPath = path.join(__dirname, '../config.yaml');
+        const configFile = fs.readFileSync(configPath, 'utf8');
+        const baseConfig = yaml.load(configFile) as Config;
+        
+        // Load the prompt from the separate file
+        const promptPath = path.join(__dirname, '../' + baseConfig.gemini.analysis_prompt_file);
+        const promptContent = fs.readFileSync(promptPath, 'utf8');
+        
+        config = {
+            ...baseConfig,
+            gemini: {
+                ...baseConfig.gemini,
+                analysis_prompt: promptContent.trim()
+            }
+        };
+        
+        console.log('Config loaded successfully');
+        console.log('Prompt loaded from:', baseConfig.gemini.analysis_prompt_file);
+    } catch (error) {
+        console.error('Error loading config:', error);
+        // Default config
+        config = {
+            screenshot: { interval: 5000, enabled: true },
+            gemini: { 
+                model: 'gemini-2.0-flash',
+                analysis_prompt_file: 'prompts/phishing_analysis.txt',
+                analysis_prompt: 'Analyze this screenshot for potential phishing attempts, suspicious content, or security threats. Describe what you see and highlight any concerns.'
+            },
+            ui: { show_analysis: true, auto_scroll: true }
+        };
+    }
+}
+
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+    loadConfig();
     createWindow();
 
     // On OS X it's common to re-create a window in the app when the
@@ -54,6 +124,37 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
         app.quit();
+    }
+});
+
+ipcMain.handle('get-config', async (): Promise<LoadedConfig> => {
+    return config;
+});
+
+ipcMain.handle('analyze-screenshot', async (_event: IpcMainInvokeEvent, data: AnalysisData): Promise<AIResponse> => {
+    try {
+        console.log("Analyzing screenshot taken at:", new Date(data.timestamp));
+        
+        // Generate unique report ID
+        const reportId = `report_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        
+        // Get structured analysis
+        const structuredAnalysis = await analyzeImageStructured(data.image, reportId, config.gemini.analysis_prompt);
+        
+        // Also get traditional text analysis for display
+        const textAnalysis = await analyzeImage(data.image, config.gemini.analysis_prompt);
+        
+        return { 
+            success: true, 
+            response: textAnalysis,
+            structured: structuredAnalysis
+        };
+    } catch (error) {
+        console.error("Error analyzing screenshot:", error);
+        return { 
+            success: false, 
+            response: `Error analyzing screenshot: ${error instanceof Error ? error.message : 'Unknown error'}` 
+        };
     }
 });
 

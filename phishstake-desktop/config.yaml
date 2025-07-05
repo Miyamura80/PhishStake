@@ -1,0 +1,17 @@
+screenshot:
+  # Interval in milliseconds (5000 = 5 seconds)
+  interval: 5000
+  # Enable/disable screenshot analysis
+  enabled: true
+  
+gemini:
+  # Model to use for vision analysis
+  model: "gemini-2.0-flash"
+  # Path to the prompt file for analyzing screenshots
+  analysis_prompt_file: "prompts/phishing_analysis.txt"
+  
+ui:
+  # Show analysis results in the UI
+  show_analysis: true
+  # Auto-scroll to latest analysis
+  auto_scroll: true 

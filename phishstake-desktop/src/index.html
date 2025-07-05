@@ -5,9 +5,28 @@
     <link rel="stylesheet" href="index.css">
 </head>
 <body>
-    <h1>PhishStake Desktop</h1>
-    <button id="start-capture">Start Capture</button>
-    <video id="video" style="width: 50%;"></video>
+    <div class="header">
+        <h1>PhishStake Desktop</h1>
+        <div id="status" class="status">Status: Ready</div>
+    </div>
+    
+    <div class="controls">
+        <button id="start-capture" class="btn btn-primary">Start Capture</button>
+        <button id="stop-capture" class="btn btn-secondary" disabled>Stop Capture</button>
+    </div>
+    
+    <div class="main-content">
+        <div class="video-section">
+            <h3>Live Screen Preview</h3>
+            <video id="video" class="video-preview"></video>
+        </div>
+        
+        <div class="analysis-section">
+            <h3>AI Analysis Results</h3>
+            <div id="analysis-results" class="analysis-results"></div>
+        </div>
+    </div>
+    
     <script src="utils/renderer.js"></script>
 </body>
 </html>
