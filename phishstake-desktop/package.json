@@ -6,7 +6,7 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc && npm run copy-assets",
-    "copy-assets": "cp src/*.html src/*.css dist/ 2>/dev/null || true && mkdir -p dist/utils dist/prompts && cp config.yaml dist/ 2>/dev/null || true && cp -r prompts/* dist/prompts/ 2>/dev/null || true && cp src/report_id.json dist/ 2>/dev/null || true",
+    "copy-assets": "cp src/*.html src/*.css src/*.js dist/ 2>/dev/null || true && mkdir -p dist/utils dist/prompts && cp config.yaml dist/ 2>/dev/null || true && cp -r prompts/* dist/prompts/ 2>/dev/null || true && cp src/report_id.json dist/ 2>/dev/null || true",
     "start": "npm run build && electron-forge start",
     "dev": "tsc && npm run copy-assets && electron-forge start",
     "package": "npm run build && electron-forge package",

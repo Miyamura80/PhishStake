@@ -35,6 +35,8 @@ interface ElectronAPI {
         response: string; 
         structured?: AnalysisResult[] 
     }>;
+    monitoringStarted: () => Promise<void>;
+    monitoringStopped: () => Promise<void>;
 }
 
 declare global {
@@ -47,5 +49,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     sendToAI: (data: { image: string }) => ipcRenderer.invoke('send-to-ai', data),
     getDesktopSources: () => ipcRenderer.invoke('get-desktop-sources'),
     getConfig: () => ipcRenderer.invoke('get-config'),
-    analyzeScreenshot: (data: { image: string; timestamp: number }) => ipcRenderer.invoke('analyze-screenshot', data)
+    analyzeScreenshot: (data: { image: string; timestamp: number }) => ipcRenderer.invoke('analyze-screenshot', data),
+    monitoringStarted: () => ipcRenderer.invoke('monitoring-started'),
+    monitoringStopped: () => ipcRenderer.invoke('monitoring-stopped')
 }); 

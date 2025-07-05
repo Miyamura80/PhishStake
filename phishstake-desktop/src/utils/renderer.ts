@@ -80,24 +80,91 @@ function getConfidenceColor(score: number): string {
     return '#44aa44'; // Low confidence - green
 }
 
+async function captureDesktopScreenshot(): Promise<string | null> {
+    try {
+        // Get available desktop sources
+        const sources = await window.electronAPI.getDesktopSources();
+        
+        // Find the entire screen source - prioritize "Entire Screen" or "Screen 1"
+        const screenSource = sources.find(source => 
+            source.name.includes('Entire Screen') || 
+            source.name.includes('Screen 1') ||
+            source.id.startsWith('screen:')
+        ) || sources.find(source => source.name.includes('Screen'));
+        
+        if (!screenSource) {
+            throw new Error('No screen sources available for capture');
+        }
+
+        console.log('Using screen source:', screenSource.name);
+
+        // Create a temporary video element for capturing
+        const tempVideo = document.createElement('video');
+        tempVideo.style.display = 'none';
+        document.body.appendChild(tempVideo);
+
+        try {
+            // Get screen stream
+            const stream = await (navigator.mediaDevices as any).getUserMedia({
+                audio: false,
+                video: {
+                    mandatory: {
+                        chromeMediaSource: 'desktop',
+                        chromeMediaSourceId: screenSource.id,
+                        maxWidth: screen.width || 1920,
+                        maxHeight: screen.height || 1080
+                    }
+                }
+            });
+
+            tempVideo.srcObject = stream;
+            await tempVideo.play();
+
+            // Wait a moment for the video to load
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            // Create canvas and capture frame
+            const canvas = document.createElement('canvas');
+            canvas.width = tempVideo.videoWidth;
+            canvas.height = tempVideo.videoHeight;
+            
+            const context = canvas.getContext('2d');
+            if (!context) {
+                throw new Error('Unable to get 2D context from canvas');
+            }
+            
+            context.drawImage(tempVideo, 0, 0, canvas.width, canvas.height);
+            const frameData = canvas.toDataURL('image/jpeg', 0.8);
+
+            // Clean up
+            stream.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+            document.body.removeChild(tempVideo);
+
+            return frameData;
+        } catch (error) {
+            // Clean up on error
+            document.body.removeChild(tempVideo);
+            throw error;
+        }
+    } catch (error) {
+        console.error('Error capturing desktop screenshot:', error);
+        return null;
+    }
+}
+
 async function captureAndAnalyze(): Promise<void> {
     if (!config?.screenshot?.enabled) return;
     
     try {
-        const canvas = document.createElement('canvas');
-        canvas.width = videoElement.videoWidth;
-        canvas.height = videoElement.videoHeight;
-        const context = canvas.getContext('2d');
+        updateStatus('Capturing desktop screenshot...');
         
-        if (!context) {
-            console.error('Unable to get 2D context from canvas');
+        const frameData = await captureDesktopScreenshot();
+        if (!frameData) {
+            updateStatus('Failed to capture screenshot');
             return;
         }
-        
-        context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
-        const frameData = canvas.toDataURL('image/jpeg');
-        const timestamp = Date.now();
 
+        const timestamp = Date.now();
         updateStatus('Analyzing screenshot...');
         
         // Send the frame for analysis
@@ -121,35 +188,37 @@ async function captureAndAnalyze(): Promise<void> {
 
 startButton.addEventListener('click', async (): Promise<void> => {
     try {
-        updateStatus('Starting screen capture...');
+        updateStatus('Starting desktop monitoring...');
         
-        // Get available desktop sources
-        const sources = await window.electronAPI.getDesktopSources();
-        
-        // Find the entire screen source (usually the first one)
-        const screenSource = sources.find(source => source.name === 'Entire Screen') || sources[0];
-        
-        if (!screenSource) {
-            throw new Error('No screen sources available');
+        // Test capture first to make sure it works
+        const testCapture = await captureDesktopScreenshot();
+        if (!testCapture) {
+            throw new Error('Unable to capture desktop. Please ensure screen capture permissions are granted.');
         }
 
-        // Get user media with the screen source
-        const stream = await (navigator.mediaDevices as any).getUserMedia({
-            audio: false,
-            video: {
-                mandatory: {
-                    chromeMediaSource: 'desktop',
-                    chromeMediaSourceId: screenSource.id,
-                    minWidth: 1280,
-                    maxWidth: 1920,
-                    minHeight: 720,
-                    maxHeight: 1080
-                }
-            }
-        });
-
+        // Clear video element since we're doing direct screenshot capture
+        if (videoElement.srcObject) {
+            const stream = videoElement.srcObject as MediaStream;
+            stream.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+            videoElement.srcObject = null;
+        }
+        
+        // Display a placeholder in the video preview
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 480;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#666';
+            ctx.font = '16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Desktop Monitoring Active', canvas.width/2, canvas.height/2 - 10);
+            ctx.fillText('Full screen screenshots being analyzed', canvas.width/2, canvas.height/2 + 15);
+        }
+        const stream = (canvas as any).captureStream(1);
         videoElement.srcObject = stream;
-        videoElement.play();
 
         // Start capturing at configured interval
         const interval = config?.screenshot?.interval || 5000;
@@ -157,11 +226,14 @@ startButton.addEventListener('click', async (): Promise<void> => {
         
         startButton.disabled = true;
         stopButton.disabled = false;
-        updateStatus(`Screen capture started. Analyzing every ${interval/1000} seconds.`);
+        updateStatus(`Desktop monitoring started. Analyzing full screen every ${interval/1000} seconds.`);
+        
+        // Notify main process that monitoring started
+        window.electronAPI.monitoringStarted();
         
     } catch (error) {
-        console.error("Error starting screen capture:", error);
-        updateStatus('Error starting screen capture');
+        console.error("Error starting desktop monitoring:", error);
+        updateStatus(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
 });
 
@@ -173,11 +245,14 @@ stopButton.addEventListener('click', (): void => {
     
     if (videoElement.srcObject) {
         const stream = videoElement.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track: MediaStreamTrack) => track.stop());
         videoElement.srcObject = null;
     }
     
     startButton.disabled = false;
     stopButton.disabled = true;
-    updateStatus('Screen capture stopped');
+    updateStatus('Desktop monitoring stopped');
+    
+    // Notify main process that monitoring stopped
+    window.electronAPI.monitoringStopped();
 }); 

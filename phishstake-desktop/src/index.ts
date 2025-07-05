@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, desktopCapturer, IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, desktopCapturer, IpcMainInvokeEvent, screen } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 const yaml = require('js-yaml');
@@ -33,6 +33,8 @@ interface LoadedConfig extends Omit<Config, 'gemini'> {
 }
 
 let config: LoadedConfig;
+let mainWindow: BrowserWindow | null = null;
+let overlayWindow: BrowserWindow | null = null;
 
 interface AIData {
   image: string;
@@ -50,7 +52,7 @@ interface AnalysisData {
 }
 
 function createWindow(): void {
-    const mainWindow = new BrowserWindow({
+    mainWindow = new BrowserWindow({
         width: 800,
         height: 600,
         webPreferences: {
@@ -65,6 +67,60 @@ function createWindow(): void {
     
     // Open the DevTools.
     mainWindow.webContents.openDevTools();
+
+    mainWindow.on('closed', () => {
+        mainWindow = null;
+    });
+}
+
+function createOverlay(): void {
+    const primaryDisplay = screen.getPrimaryDisplay();
+    const { width, height } = primaryDisplay.workAreaSize;
+
+    overlayWindow = new BrowserWindow({
+        width: 350,
+        height: 500,
+        x: width - 370,
+        y: height - 520,
+        frame: false,
+        alwaysOnTop: true,
+        transparent: true,
+        resizable: false,
+        skipTaskbar: true,
+        focusable: true,
+        webPreferences: {
+            preload: path.join(__dirname, 'overlay-preload.js'),
+            contextIsolation: true,
+            nodeIntegration: false,
+            webSecurity: false,
+        },
+    });
+
+    overlayWindow.loadFile(path.join(__dirname, 'overlay.html'));
+    
+    // Make window click-through when safe, clickable when threat
+    overlayWindow.setIgnoreMouseEvents(false);
+
+    overlayWindow.on('closed', () => {
+        overlayWindow = null;
+    });
+
+    // Initially hide until first scan
+    overlayWindow.hide();
+    
+    // Send initial safe state after window loads
+    overlayWindow.webContents.once('did-finish-load', () => {
+        setTimeout(() => {
+            const initialData = {
+                level: 'safe',
+                message: 'Monitoring active',
+                details: 'Desktop monitoring initialized. Scanning for threats...',
+                timestamp: Date.now(),
+                count: 0
+            };
+            overlayWindow?.webContents.send('threat-update', initialData);
+        }, 1000);
+    });
 }
 
 function loadConfig(): void {
@@ -108,12 +164,16 @@ function loadConfig(): void {
 app.whenReady().then(() => {
     loadConfig();
     createWindow();
+    createOverlay();
 
     // On OS X it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
     app.on('activate', () => {
-        if (BrowserWindow.getAllWindows().length === 0) {
+        if (mainWindow === null) {
             createWindow();
+        }
+        if (overlayWindow === null) {
+            createOverlay();
         }
     });
 });
@@ -127,8 +187,58 @@ app.on('window-all-closed', () => {
     }
 });
 
+// Handle app before quit
+app.on('before-quit', () => {
+    // Close overlay window
+    if (overlayWindow) {
+        overlayWindow.close();
+        overlayWindow = null;
+    }
+    
+    // Close main window
+    if (mainWindow) {
+        mainWindow.close();
+        mainWindow = null;
+    }
+});
+
 ipcMain.handle('get-config', async (): Promise<LoadedConfig> => {
     return config;
+});
+
+// Handle monitoring start/stop
+ipcMain.handle('monitoring-started', async () => {
+    if (overlayWindow && !overlayWindow.isVisible()) {
+        overlayWindow.show();
+        const monitoringData = {
+            level: 'safe',
+            message: 'Monitoring started',
+            details: 'Desktop monitoring is now active. Scanning for phishing threats...',
+            timestamp: Date.now(),
+            count: 0
+        };
+        overlayWindow.webContents.send('threat-update', monitoringData);
+    }
+});
+
+ipcMain.handle('monitoring-stopped', async () => {
+    if (overlayWindow) {
+        const stoppedData = {
+            level: 'safe',
+            message: 'Monitoring stopped',
+            details: 'Desktop monitoring has been paused',
+            timestamp: Date.now(),
+            count: 0
+        };
+        overlayWindow.webContents.send('threat-update', stoppedData);
+        
+        // Hide overlay after a delay
+        setTimeout(() => {
+            if (overlayWindow) {
+                overlayWindow.hide();
+            }
+        }, 3000);
+    }
 });
 
 ipcMain.handle('analyze-screenshot', async (_event: IpcMainInvokeEvent, data: AnalysisData): Promise<AIResponse> => {
@@ -144,6 +254,9 @@ ipcMain.handle('analyze-screenshot', async (_event: IpcMainInvokeEvent, data: An
         // Also get traditional text analysis for display
         const textAnalysis = await analyzeImage(data.image, config.gemini.analysis_prompt);
         
+        // Check for threats and update overlay
+        updateOverlayWithThreatStatus(structuredAnalysis);
+        
         return { 
             success: true, 
             response: textAnalysis,
@@ -155,6 +268,88 @@ ipcMain.handle('analyze-screenshot', async (_event: IpcMainInvokeEvent, data: An
             success: false, 
             response: `Error analyzing screenshot: ${error instanceof Error ? error.message : 'Unknown error'}` 
         };
+    }
+});
+
+function updateOverlayWithThreatStatus(analysisResults: AnalysisResult[]) {
+    if (!overlayWindow) return;
+    
+    // Show overlay if hidden
+    if (!overlayWindow.isVisible()) {
+        overlayWindow.show();
+    }
+    
+    // Analyze threat level
+    let maxConfidence = 0;
+    let threatsDetected = 0;
+    let mostSevereType = 'Unknown';
+    let threatDetails = '';
+    
+    analysisResults.forEach(result => {
+        if (result.threatDetected) {
+            threatsDetected++;
+            if (result.confidenceScore > maxConfidence) {
+                maxConfidence = result.confidenceScore;
+                mostSevereType = result.threatType || 'Security Threat';
+                threatDetails = result.details;
+            }
+        }
+    });
+    
+    // Determine alert level
+    let level = 'safe';
+    if (threatsDetected > 0) {
+        if (maxConfidence >= 80) {
+            level = 'alert';
+        } else if (maxConfidence >= 50) {
+            level = 'warning';
+        }
+    }
+    
+    // Send update to overlay
+    const threatData = {
+        level,
+        message: threatsDetected > 0 ? `${threatsDetected} threat${threatsDetected > 1 ? 's' : ''} detected` : 'No threats detected',
+        details: threatDetails || (threatsDetected > 0 ? `${mostSevereType} detected with ${maxConfidence}% confidence` : 'All systems appear secure'),
+        timestamp: Date.now(),
+        count: threatsDetected,
+        confidence: maxConfidence,
+        type: mostSevereType
+    };
+    
+    overlayWindow.webContents.send('threat-update', threatData);
+    
+    // Log for debugging
+    console.log(`Overlay updated: ${level} - ${threatData.message}`);
+}
+
+// Handle overlay IPC events
+ipcMain.handle('open-main-window', async () => {
+    if (mainWindow) {
+        mainWindow.show();
+        mainWindow.focus();
+    } else {
+        createWindow();
+    }
+});
+
+ipcMain.handle('dismiss-alert', async () => {
+    // Reset overlay to safe status
+    if (overlayWindow) {
+        const safeData = {
+            level: 'safe',
+            message: 'Alert dismissed',
+            details: 'Threat alert has been acknowledged by user',
+            timestamp: Date.now(),
+            count: 0
+        };
+        overlayWindow.webContents.send('threat-update', safeData);
+    }
+});
+
+ipcMain.handle('close-overlay', async () => {
+    if (overlayWindow) {
+        overlayWindow.close();
     }
 });
 

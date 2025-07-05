@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>PhishStake Alert</title>
+    <link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+    <div id="overlay-widget" class="widget-container">
+        <div id="widget-compact" class="widget-compact">
+            <div class="status-indicator">
+                <div id="status-dot" class="status-dot safe"></div>
+                <div class="brand-text">PhishStake</div>
+            </div>
+            <div id="threat-count" class="threat-count">0</div>
+        </div>
+        
+        <div id="widget-expanded" class="widget-expanded">
+            <div class="header">
+                <div class="status-indicator">
+                    <div id="status-dot-expanded" class="status-dot safe"></div>
+                    <div class="brand-text">PhishStake</div>
+                </div>
+                <button id="close-btn" class="close-btn">&times;</button>
+            </div>
+            
+            <div class="content">
+                <div id="threat-level" class="threat-level">All Clear</div>
+                <div id="threat-details" class="threat-details">No threats detected</div>
+                <div id="last-scan" class="last-scan">Last scan: Never</div>
+            </div>
+            
+            <div class="actions">
+                <button id="open-main" class="action-btn">Open Dashboard</button>
+                <button id="dismiss-alert" class="action-btn secondary">Dismiss</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="overlay.js"></script>
+</body>
+</html> 
