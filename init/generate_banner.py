@@ -69,6 +69,6 @@ async def generate_banner(title: str, suggestion: str | None = None) -> Image.Im
 
 
 if __name__ == "__main__":
-    title = "Python-Template"
-    suggestion = "use a snake in the image"
+    title = "PhishStake"
+    suggestion = "image of a fish steak in the image"
     asyncio.run(generate_banner(title, suggestion))

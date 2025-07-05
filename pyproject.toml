@@ -1,7 +1,7 @@
 [project]
-name = "python-template"
+name = "PhishStake"
 version = "0.1.0"
-description = "Add your description here"
+description = "🐟🥩 - self-updating phishing antivirus software with crowdsourced phishing zero-day threat intelligence"
 authors = [
     { name = "Miyamura80", email = "eitomiyamura@gmail.com" }
 ]

@@ -1,11 +1,11 @@
-# Python-Template
+# PhishStake
 
 <p align="center">
   <img src="media/banner.png" alt="2" width="400">
 </p>
 
 <p align="center">
-<b>Description of the project here. </b>
+<b>🐟🥩 - self-updating phishing antivirus software with crowdsourced phishing zero-day threat intelligence</b>
 </p>
 
 <p align="center">
