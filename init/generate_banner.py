@@ -70,5 +70,5 @@ async def generate_banner(title: str, suggestion: str | None = None) -> Image.Im
 
 if __name__ == "__main__":
     title = "PhishStake"
-    suggestion = "image of a fish steak in the image"
+    suggestion = "image of a fish steak in the image and security warning signs and shield symbols. Have this dual contrast between modern security and traditional japanese style fish steak. Do not use sushi, specifically fish steak."
     asyncio.run(generate_banner(title, suggestion))
