@@ -1,10 +1,9 @@
 const startButton = document.getElementById('start-capture') as HTMLButtonElement;
 const stopButton = document.getElementById('stop-capture') as HTMLButtonElement;
-const videoElement = document.getElementById('video') as HTMLVideoElement;
 const analysisResults = document.getElementById('analysis-results') as HTMLDivElement;
 const statusElement = document.getElementById('status') as HTMLDivElement;
 
-if (!startButton || !stopButton || !videoElement || !analysisResults || !statusElement) {
+if (!startButton || !stopButton || !analysisResults || !statusElement) {
     throw new Error('Required DOM elements not found');
 }
 
@@ -36,18 +35,18 @@ function addAnalysisResult(analysis: string, timestamp: number, structured?: any
     if (structured && structured.length > 0) {
         structuredHtml = `
             <div class="structured-analysis">
-                <h4>🔍 Threat Analysis</h4>
+                <h4>\u{1F50D} Threat Analysis</h4>
                 ${structured.map(result => `
                     <div class="threat-report ${result.threatDetected ? 'threat-detected' : 'no-threat'}">
                         <div class="report-header">
-                            <span class="report-id">📋 ${result.reportId}</span>
+                            <span class="report-id">\u{1F4CB} ${result.reportId}</span>
                             <span class="confidence-score" style="background-color: ${getConfidenceColor(result.confidenceScore)}">
                                 ${result.confidenceScore}% confidence
                             </span>
                         </div>
                         <div class="threat-status">
                             <span class="threat-indicator ${result.threatDetected ? 'threat' : 'safe'}">
-                                ${result.threatDetected ? '⚠️ THREAT DETECTED' : '✅ NO THREAT'}
+                                ${result.threatDetected ? '\u{26A0}\u{FE0F} THREAT DETECTED' : '\u{2705} NO THREAT'}
                             </span>
                             ${result.threatType ? `<span class="threat-type">${result.threatType}</span>` : ''}
                         </div>
@@ -62,7 +61,7 @@ function addAnalysisResult(analysis: string, timestamp: number, structured?: any
         <div class="timestamp">${new Date(timestamp).toLocaleTimeString()}</div>
         ${structuredHtml}
         <details class="raw-analysis">
-            <summary>📄 Raw Analysis</summary>
+            <summary>\u{1F4C4} Raw Analysis</summary>
             <div class="analysis-text">${analysis}</div>
         </details>
     `;
@@ -196,29 +195,7 @@ startButton.addEventListener('click', async (): Promise<void> => {
             throw new Error('Unable to capture desktop. Please ensure screen capture permissions are granted.');
         }
 
-        // Clear video element since we're doing direct screenshot capture
-        if (videoElement.srcObject) {
-            const stream = videoElement.srcObject as MediaStream;
-            stream.getTracks().forEach((track: MediaStreamTrack) => track.stop());
-            videoElement.srcObject = null;
-        }
-        
-        // Display a placeholder in the video preview
-        const canvas = document.createElement('canvas');
-        canvas.width = 640;
-        canvas.height = 480;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-            ctx.fillStyle = '#f0f0f0';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#666';
-            ctx.font = '16px Arial';
-            ctx.textAlign = 'center';
-            ctx.fillText('Desktop Monitoring Active', canvas.width/2, canvas.height/2 - 10);
-            ctx.fillText('Full screen screenshots being analyzed', canvas.width/2, canvas.height/2 + 15);
-        }
-        const stream = (canvas as any).captureStream(1);
-        videoElement.srcObject = stream;
+        // No video element to manage since we removed it
 
         // Start capturing at configured interval
         const interval = config?.screenshot?.interval || 5000;
@@ -241,12 +218,6 @@ stopButton.addEventListener('click', (): void => {
     if (captureInterval) {
         clearInterval(captureInterval);
         captureInterval = null;
-    }
-    
-    if (videoElement.srcObject) {
-        const stream = videoElement.srcObject as MediaStream;
-        stream.getTracks().forEach((track: MediaStreamTrack) => track.stop());
-        videoElement.srcObject = null;
     }
     
     startButton.disabled = false;

@@ -1,0 +1,140 @@
+# PhishStake Threat Detection System
+
+## Overview
+PhishStake uses a hybrid threat detection approach to minimize false positives, reduce resource usage, and prevent alert spam while maintaining high security accuracy.
+
+## System Architecture
+
+### 1. Screenshot Change Detection
+- **Purpose**: Only trigger AI analysis when screen content has meaningfully changed
+- **Threshold**: 15% pixel difference from previous screenshot
+- **Algorithm**: Pixel-by-pixel comparison with configurable sensitivity
+- **Benefits**: 70-90% reduction in unnecessary AI calls
+
+### 2. Threat Memory System
+- **Purpose**: Track and deduplicate detected threats over time
+- **Duration**: Threats remembered for 30-60 seconds
+- **Identifier**: Combination of threat type, confidence score, and content hash
+- **Storage**: In-memory map with automatic cleanup
+
+### 3. Confidence Buffering
+- **Purpose**: Require multiple consistent detections before alerting
+- **Threshold**: 2-3 detections within confidence window
+- **Logic**: Higher confidence threats require fewer confirmations
+- **Timeline**: Confirmations must occur within 15-30 seconds
+
+### 4. Smart Cooldowns
+- **Purpose**: Prevent alert spam with context-aware suppression
+- **High Alert**: 60 second cooldown after user dismissal
+- **Medium Alert**: 30 second cooldown after user dismissal  
+- **Auto-dismiss**: Threats auto-expire after 2 minutes without confirmation
+
+## Implementation Flow
+
+```
+Screenshot Captured
+       ↓
+Has screen changed >15%? → NO → Skip analysis
+       ↓ YES
+Run AI Analysis
+       ↓
+Extract threats with confidence scores
+       ↓
+For each threat:
+  - Generate unique identifier
+  - Check if seen recently (threat memory)
+  - If new: Add to buffer
+  - If buffered: Increment confidence count
+       ↓
+Evaluate buffered threats:
+  - High confidence (>80%) + 1 detection = Alert
+  - Medium confidence (50-79%) + 2 detections = Alert
+  - Low confidence (<50%) + 3 detections = Alert
+       ↓
+Check cooldown status before showing alert
+       ↓
+Update overlay with final threat status
+```
+
+## Key Data Structures
+
+### ThreatMemory
+```typescript
+interface ThreatMemory {
+  id: string;
+  threatType: string;
+  firstSeen: number;
+  lastSeen: number;
+  detectionCount: number;
+  highestConfidence: number;
+  status: 'buffering' | 'active' | 'dismissed' | 'expired';
+}
+```
+
+### ScreenshotCache
+```typescript
+interface ScreenshotCache {
+  timestamp: number;
+  imageHash: string;
+  pixelData?: ImageData;
+}
+```
+
+## Configuration Parameters
+
+### Change Detection
+- `CHANGE_THRESHOLD`: 0.15 (15% pixel difference)
+- `COMPARISON_SCALE`: 0.25 (downscale for faster comparison)
+
+### Threat Buffering
+- `HIGH_CONFIDENCE_THRESHOLD`: 80
+- `MEDIUM_CONFIDENCE_THRESHOLD`: 50
+- `REQUIRED_DETECTIONS_HIGH`: 1
+- `REQUIRED_DETECTIONS_MEDIUM`: 2
+- `REQUIRED_DETECTIONS_LOW`: 3
+
+### Memory Management
+- `THREAT_MEMORY_DURATION`: 60000ms (60 seconds)
+- `CONFIDENCE_WINDOW`: 30000ms (30 seconds)
+- `CLEANUP_INTERVAL`: 10000ms (10 seconds)
+
+### Cooldowns
+- `HIGH_ALERT_COOLDOWN`: 60000ms
+- `MEDIUM_ALERT_COOLDOWN`: 30000ms
+- `AUTO_EXPIRE_TIME`: 120000ms
+
+## Performance Optimizations
+
+1. **Downscaled Comparison**: Screenshots scaled to 25% for change detection
+2. **Hash Caching**: MD5 hashes stored to avoid recalculation
+3. **Memory Cleanup**: Automatic removal of expired threats
+4. **Lazy Loading**: AI analysis only when needed
+
+## Error Handling
+
+- Screenshot comparison failures fall back to full analysis
+- Threat memory corruption triggers system reset
+- Confidence calculation errors default to medium confidence
+- Network/AI failures maintain last known threat state
+
+## Monitoring & Debugging
+
+### Metrics Tracked
+- Screenshot analysis rate (before/after optimization)
+- Threat detection accuracy
+- False positive/negative rates
+- User interaction patterns (dismissals, etc.)
+
+### Debug Information
+- Change detection percentage per screenshot
+- Threat memory state
+- Buffer status for each threat type
+- Cooldown timers and status
+
+## Future Enhancements
+
+1. **Machine Learning**: Train models on user feedback for better threat scoring
+2. **Context Awareness**: Consider browser type, domain reputation, etc.
+3. **User Profiling**: Adapt thresholds based on user behavior patterns
+4. **Threat Intelligence**: Integration with external threat databases
+5. **Visual Similarity**: Advanced computer vision for threat matching

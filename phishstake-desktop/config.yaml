@@ -14,4 +14,32 @@ ui:
   # Show analysis results in the UI
   show_analysis: true
   # Auto-scroll to latest analysis
-  auto_scroll: true 
+  auto_scroll: true
+
+# Hybrid Threat Detection System Configuration  
+threat_detection:
+  # Screenshot change detection
+  change_threshold: 0.15  # 15% pixel difference threshold
+  comparison_scale: 0.25  # Scale screenshots to 25% for faster comparison
+  
+  # Confidence thresholds for threat promotion
+  high_confidence_threshold: 70
+  medium_confidence_threshold: 50
+  
+  # Required detections before alerting
+  required_detections_high: 1    # High confidence threats
+  required_detections_medium: 2  # Medium confidence threats  
+  required_detections_low: 3     # Low confidence threats
+  
+  # Memory management (in milliseconds)
+  threat_memory_duration: 60000    # 60 seconds
+  confidence_window: 30000         # 30 seconds
+  cleanup_interval: 10000          # 10 seconds
+  
+  # Cooldown periods (in milliseconds)
+  high_alert_cooldown: 60000       # 60 seconds
+  medium_alert_cooldown: 30000     # 30 seconds
+  auto_expire_time: 120000         # 2 minutes
+  
+  # Debug mode
+  debug_logging: true 

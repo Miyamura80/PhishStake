@@ -2,6 +2,7 @@
 let isExpanded = false;
 let currentThreatLevel = 'safe';
 let threatCount = 0;
+let isVisible = true;
 
 // DOM elements
 const widgetContainer = document.getElementById('overlay-widget');
@@ -83,11 +84,24 @@ function collapseWidget() {
     compactWidget.style.display = 'flex';
 }
 
+function hideWidget() {
+    isVisible = false;
+    widgetContainer.classList.add('hidden');
+    document.body.classList.add('hidden');
+}
+
+function showWidget() {
+    isVisible = true;
+    widgetContainer.classList.remove('hidden');
+    document.body.classList.remove('hidden');
+}
+
 function updateThreatStatus(data) {
-    const { level, message, details, timestamp, count } = data;
+    const { level, message, details, timestamp, count, suppressed } = data;
     
     currentThreatLevel = level;
     threatCount = count || 0;
+    const suppressedCount = suppressed || 0;
     
     // Update status dots
     statusDot.className = `status-dot ${level}`;
@@ -99,9 +113,10 @@ function updateThreatStatus(data) {
     // Update expanded widget style
     expandedWidget.className = `widget-expanded ${level !== 'safe' ? level : ''}`;
     
-    // Update threat count
-    if (threatCount > 0) {
-        threatCountEl.textContent = threatCount;
+    // Update threat count (show total visible threats)
+    const totalThreats = threatCount + suppressedCount;
+    if (totalThreats > 0) {
+        threatCountEl.textContent = totalThreats;
         threatCountEl.classList.add('visible');
     } else {
         threatCountEl.classList.remove('visible');
@@ -109,11 +124,22 @@ function updateThreatStatus(data) {
     
     // Update content
     threatLevelEl.textContent = getThreatLevelText(level);
-    threatDetailsEl.textContent = details || message || 'No additional details';
+    
+    // Build details text with suppression info
+    let detailsText = details || message || 'No additional details';
+    if (suppressedCount > 0) {
+        if (threatCount > 0) {
+            detailsText += `\n\n${suppressedCount} additional threat${suppressedCount > 1 ? 's' : ''} suppressed (cooldown period)`;
+        } else {
+            detailsText = `${suppressedCount} threat${suppressedCount > 1 ? 's' : ''} suppressed due to recent dismissal. ${details || 'Monitoring continues...'}`;
+        }
+    }
+    
+    threatDetailsEl.textContent = detailsText;
     updateLastScan();
     
-    // Auto-expand for threats
-    if (level !== 'safe' && !isExpanded) {
+    // Auto-expand for threats (but not for suppressed-only threats)
+    if (level !== 'safe' && threatCount > 0 && !isExpanded) {
         expandWidget();
         
         // Flash the widget for attention
@@ -131,17 +157,30 @@ function updateThreatStatus(data) {
             }
         }, 10000);
     }
+    
+    // Show widget if hidden and there are threats
+    if (level !== 'safe' && !isVisible) {
+        showWidget();
+    }
+    
+    // Only auto-hide widget if monitoring is completely stopped (not just dismissed)
+    // Widget should stay visible in safe state to show monitoring is active
+    
+    // Log for debugging
+    if (suppressedCount > 0) {
+        console.log(`Overlay updated: ${level} with ${threatCount} active, ${suppressedCount} suppressed`);
+    }
 }
 
 function getThreatLevelText(level) {
     switch (level) {
         case 'alert':
-            return '🚨 THREAT DETECTED';
+            return '\u{1F6A8} THREAT DETECTED';
         case 'warning':
-            return '⚠️ CAUTION ADVISED';
+            return '\u{26A0}\u{FE0F} CAUTION ADVISED';
         case 'safe':
         default:
-            return '✅ All Clear';
+            return '\u{2705} All Clear';
     }
 }
 
@@ -151,16 +190,34 @@ function updateLastScan() {
 }
 
 function dismissCurrentAlert() {
+    // Add transition class to prevent artifacts
+    widgetContainer.style.transition = 'all 0.3s ease';
+    
     // Reset to safe status
     updateThreatStatus({
         level: 'safe',
-        message: 'Alert dismissed',
-        details: 'Threat alert has been acknowledged',
+        message: 'Monitoring active',
+        details: 'Threat alert dismissed. Desktop monitoring continues...',
         timestamp: Date.now(),
-        count: 0
+        count: 0,
+        suppressed: 0
     });
     
+    // Collapse to compact mode but keep widget visible
     collapseWidget();
+    
+    // Ensure widget stays visible in safe state
+    if (!isVisible) {
+        showWidget();
+    }
+    
+    // Force repaint to clear any artifacts
+    setTimeout(() => {
+        widgetContainer.style.transform = 'translateZ(0)';
+        setTimeout(() => {
+            widgetContainer.style.transform = '';
+        }, 50);
+    }, 100);
     
     // Notify main process
     if (window.electronAPI) {
