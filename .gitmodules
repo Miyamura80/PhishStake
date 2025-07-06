@@ -1,0 +1,3 @@
+[submodule "phishstake-frontend"]
+	path = phishstake-frontend
+	url = https://github.com/Miyamura80/phishstake-frontend
